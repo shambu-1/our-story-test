@@ -1,32 +1,36 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
-interface State { hasError: boolean; message: string; }
+interface Props {
+  children: ReactNode;
+  fallback?: ReactNode;
+}
 
-export class RootErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { hasError: false, message: "" };
+interface State {
+  hasError: boolean;
+}
 
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, message: error?.message || "Unexpected render error" };
+export class RootErrorBoundary extends Component<Props, State> {
+  state: State = { hasError: false };
+
+  static getDerivedStateFromError(): State {
+    return { hasError: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("App error:", error, info);
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Kept silent in production UI
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-[#070d1b] text-[#faf4ea] p-6 text-center">
-          <h1 className="font-serif-editorial text-3xl mb-2">Our Story</h1>
-          <p className="text-sm opacity-75 max-w-sm mb-4">Something tripped while rendering ({this.state.message}).</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="px-5 py-2 rounded-full border border-white/25 text-xs uppercase tracking-widest"
-          >
-            Reload
-          </button>
-        </div>
+        this.props.fallback ?? (
+          <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#070d1b] text-[#faf4ea] p-6 text-center">
+            <h1 className="font-serif-editorial text-3xl mb-3">Our Story</h1>
+            <p className="text-sm text-[#faf4ea]/70 max-w-xs">
+              Something glitched while loading the experience. Please refresh the page.
+            </p>
+          </div>
+        )
       );
     }
     return this.props.children;

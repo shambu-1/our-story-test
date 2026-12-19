@@ -20,9 +20,11 @@ export function CupidThreadIntro() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const cupidIn = Math.max(0, Math.min(1, (progress - 0.14) / 0.28));
-  const cupidOut = Math.max(0, Math.min(1, (progress - 0.85) / 0.15));
-  const threadP = Math.max(0, Math.min(1, (progress - 0.36) / 0.6));
+  // Smooth emergence timing
+  const cupidIn = Math.max(0, Math.min(1, (progress - 0.12) / 0.28));
+  const cupidOut = Math.max(0, Math.min(1, (progress - 0.84) / 0.16));
+  const cloudPart = Math.max(0, Math.min(1, (progress - 0.08) / 0.42));
+  const threadP = Math.max(0, Math.min(1, (progress - 0.34) / 0.56));
 
   useEffect(() => {
     if (!pathRef.current) return;
@@ -31,16 +33,20 @@ export function CupidThreadIntro() {
     pathRef.current.style.strokeDashoffset = `${len * (1 - threadP)}`;
   }, [threadP]);
 
+  // Cupid vertical motion (rises up from behind foreground cloud bank)
+  const cupidScale = 0.72 + cupidIn * 0.28;
+  const cupidYOffset = 92 - cupidIn * 112;
+
   return (
-    <section ref={sectionRef} className="relative h-[250vh] w-full">
+    <section ref={sectionRef} className="relative h-[240vh] w-full">
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col items-center justify-center">
         <NightSky3D scrollProgress={progress} />
 
-        {/* Title */}
+        {/* Opening Title */}
         <div
-          className="relative z-10 text-center px-6 -mt-[16vh] pointer-events-none"
+          className="relative z-10 text-center px-6 -mt-[18vh] pointer-events-none"
           style={{
-            opacity: Math.max(0, 1 - progress * 2.1),
+            opacity: Math.max(0, 1 - progress * 2.3),
             transform: `translateY(${-progress * 90}px)`,
           }}
         >
@@ -55,38 +61,61 @@ export function CupidThreadIntro() {
           </p>
         </div>
 
-        {/* Fine-Art Cupid rising between 3D cloud layers */}
+        {/* True-alpha transparent Cupid emerging from inside the cloud layers (no dark box!) */}
         <div
-          className="absolute left-1/2 top-[44%] w-[min(74vw,310px)] aspect-square z-20 pointer-events-none mix-blend-screen"
+          className="absolute left-1/2 top-[27%] w-[min(70vw,288px)] aspect-[576/600] z-20 pointer-events-none"
           style={{
             opacity: cupidIn * (1 - cupidOut),
-            transform: `translate(-50%, ${75 - cupidIn * 145}px) scale(${0.78 + cupidIn * 0.28})`,
-            filter: "drop-shadow(0 0 26px rgba(255, 222, 180, 0.35))",
+            transform: `translate(-50%, ${cupidYOffset}px) scale(${cupidScale})`,
+            transformOrigin: "50% 98%",
+            filter: "drop-shadow(0 0 22px rgba(255, 224, 186, 0.32))",
           }}
         >
-          <img src="./demo/cupid.png" alt="Cupid" className="w-full h-full object-contain" />
+          <img
+            src="./demo/cupid.png"
+            alt="Cupid with golden bow and crimson arrow"
+            className="w-full h-full object-contain select-none"
+            draggable={false}
+          />
         </div>
 
-        {/* Transforming arrow -> wavy Red Thread of Fate feeding into Photo #1 */}
+        {/* Foreground parting clouds so Cupid visibly emerges OUT from between clouds */}
+        <div
+          className="cloud-veil cloud-veil-left z-[25]"
+          style={{
+            opacity: 0.72 * (1 - progress * 0.45),
+            transform: `translateX(${-cloudPart * 44}%) translateY(${cloudPart * 28}px)`,
+          }}
+        />
+        <div
+          className="cloud-veil cloud-veil-right z-[25]"
+          style={{
+            opacity: 0.72 * (1 - progress * 0.45),
+            transform: `translateX(${cloudPart * 44}%) translateY(${cloudPart * 28}px)`,
+          }}
+        />
+
+        {/* Continuous crimson thread starting EXACTLY at Cupid's centered arrow tip down to bottom center */}
         <svg
-          className="absolute top-[63%] left-1/2 -translate-x-1/2 w-[120px] h-[44vh] z-20 pointer-events-none overflow-visible"
-          viewBox="0 0 120 400"
+          className="absolute top-[calc(27%+min(70vw,288px)*1.02)] bottom-0 left-1/2 -translate-x-1/2 w-[80px] z-[22] pointer-events-none overflow-visible"
+          viewBox="0 0 80 400"
           preserveAspectRatio="none"
+          style={{ opacity: Math.min(1, threadP * 3) }}
         >
           <path
             ref={pathRef}
-            d="M60 0 C60 80, 26 145, 60 220 C94 295, 34 345, 60 400"
+            d="M40 0 C40 70, 18 140, 40 215 C62 290, 40 345, 40 400"
             stroke="#df394c"
-            strokeWidth="2.6"
+            strokeWidth="2.8"
             fill="none"
             strokeLinecap="round"
-            style={{ filter: "drop-shadow(0 0 10px rgba(223,57,76,0.9))" }}
+            style={{ filter: "drop-shadow(0 0 9px rgba(223,57,76,0.88))" }}
           />
         </svg>
 
         {/* Scroll Prompt */}
         <div
-          className="absolute bottom-7 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 text-[9.5px] tracking-[0.24em] uppercase text-[#fff8ec]/80 pointer-events-none"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 text-[9.5px] tracking-[0.24em] uppercase text-[#fff8ec]/82 pointer-events-none"
           style={{ opacity: Math.max(0, 1 - progress * 5) }}
         >
           <span>Scroll slowly</span>

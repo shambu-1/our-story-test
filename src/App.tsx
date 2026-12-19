@@ -60,8 +60,8 @@ export default function App() {
       <div className="film-grain" />
       <PetalOverlay ref={petalsRef} />
 
-      <header className="fixed top-[max(14px,env(safe-area-inset-top))] inset-x-4 z-50 flex justify-between items-center pointer-events-none">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#080c18]/45 border border-[#fff4e0]/20 backdrop-blur-md text-[10.5px] tracking-[0.16em] uppercase text-[#fff8ee]/90">
+      <header className="fixed top-0 inset-x-0 z-50 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex justify-between items-center pointer-events-none bg-gradient-to-b from-[#070d1b]/55 via-[#070d1b]/20 to-transparent">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#080c18]/55 border border-[#fff4e0]/22 backdrop-blur-md text-[10.5px] tracking-[0.16em] uppercase text-[#fff8ee]/92">
           <span className="w-1.5 h-1.5 rounded-full bg-[#e6c68f] shadow-[0_0_8px_#e6c68f]" />
           <span>{activeDate}</span>
         </div>
