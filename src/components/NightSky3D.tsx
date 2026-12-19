@@ -8,68 +8,58 @@ interface SkySceneProps {
   scrollProgress: number;
 }
 
-// Orion major stars (RA hours, Dec degrees, magnitude approx)
-const ORION_STARS: Array<{ name: string; ra: number; dec: number; mag: number }> = [
-  { name: "Betelgeuse", ra: 5.9195, dec: 7.4071, mag: 0.5 },
-  { name: "Rigel", ra: 5.2423, dec: -8.2016, mag: 0.13 },
-  { name: "Bellatrix", ra: 5.4188, dec: 6.3497, mag: 1.64 },
-  { name: "Alnilam", ra: 5.6036, dec: -1.2019, mag: 1.69 },
-  { name: "Alnitak", ra: 5.6793, dec: -1.9426, mag: 1.77 },
-  { name: "Mintaka", ra: 5.5334, dec: -0.2991, mag: 2.23 },
-  { name: "Saiph", ra: 5.7959, dec: -9.6696, mag: 2.09 },
+const ORION_STARS: Array<{ name: string; ra: number; dec: number }> = [
+  { name: "Betelgeuse", ra: 5.9195, dec: 7.4071 },
+  { name: "Rigel", ra: 5.2423, dec: -8.2016 },
+  { name: "Bellatrix", ra: 5.4188, dec: 6.3497 },
+  { name: "Alnilam", ra: 5.6036, dec: -1.2019 },
+  { name: "Alnitak", ra: 5.6793, dec: -1.9426 },
+  { name: "Mintaka", ra: 5.5334, dec: -0.2991 },
+  { name: "Saiph", ra: 5.7959, dec: -9.6696 },
 ];
 
 const ORION_EDGES: Array<[number, number]> = [
-  [0, 2], // Betelgeuse - Bellatrix
-  [2, 5], // Bellatrix - Mintaka
-  [0, 4], // Betelgeuse - Alnitak
-  [5, 3], // Mintaka - Alnilam
-  [3, 4], // Alnilam - Alnitak
-  [5, 1], // Mintaka - Rigel
-  [4, 6], // Alnitak - Saiph
-  [1, 6], // Rigel - Saiph
+  [0, 2], [2, 5], [0, 4], [5, 3], [3, 4], [5, 1], [4, 6], [1, 6],
 ];
 
 function createCloudPuffTexture(seedOffset = 0): THREE.CanvasTexture {
-  const size = 512;
+  const w = 512;
+  const h = 300;
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = Math.round(size * 0.62);
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext("2d")!;
-  const w = canvas.width;
-  const h = canvas.height;
 
-  // Deterministic pseudo-random puffs for volumetric moonlit cloud look
-  let s = 1337 + seedOffset * 97;
+  let s = 1777 + seedOffset * 131;
   const rand = () => {
     s = (s * 16807) % 2147483647;
     return (s - 1) / 2147483646;
   };
 
-  // Deep indigo cloud underside puffs
-  for (let i = 0; i < 18; i++) {
-    const px = w * (0.18 + rand() * 0.64);
-    const py = h * (0.42 + rand() * 0.3);
+  // Cool indigo cloud base
+  for (let i = 0; i < 20; i++) {
+    const px = w * (0.16 + rand() * 0.68);
+    const py = h * (0.44 + rand() * 0.28);
     const r = w * (0.11 + rand() * 0.14);
     const g = ctx.createRadialGradient(px, py, r * 0.08, px, py, r);
-    g.addColorStop(0, "rgba(76, 94, 138, 0.42)");
-    g.addColorStop(0.55, "rgba(42, 54, 92, 0.24)");
-    g.addColorStop(1, "rgba(12, 18, 38, 0)");
+    g.addColorStop(0, "rgba(70, 88, 134, 0.46)");
+    g.addColorStop(0.55, "rgba(38, 50, 88, 0.26)");
+    g.addColorStop(1, "rgba(10, 16, 36, 0)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(px, py, r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Silver-moonlit upper billowing puffs
-  for (let i = 0; i < 20; i++) {
-    const px = w * (0.2 + rand() * 0.6);
-    const py = h * (0.22 + rand() * 0.34);
-    const r = w * (0.09 + rand() * 0.13);
-    const g = ctx.createRadialGradient(px, py - r * 0.18, r * 0.04, px, py, r);
-    g.addColorStop(0, "rgba(232, 240, 255, 0.52)");
-    g.addColorStop(0.45, "rgba(176, 194, 232, 0.28)");
-    g.addColorStop(1, "rgba(50, 65, 108, 0)");
+  // Moonlit silver upper puffs
+  for (let i = 0; i < 22; i++) {
+    const px = w * (0.18 + rand() * 0.64);
+    const py = h * (0.20 + rand() * 0.34);
+    const r = w * (0.08 + rand() * 0.13);
+    const g = ctx.createRadialGradient(px, py - r * 0.2, r * 0.04, px, py, r);
+    g.addColorStop(0, "rgba(232, 240, 255, 0.54)");
+    g.addColorStop(0.45, "rgba(170, 190, 232, 0.28)");
+    g.addColorStop(1, "rgba(44, 60, 102, 0)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(px, py, r, 0, Math.PI * 2);
@@ -98,7 +88,6 @@ function RealStarfield({ scrollProgress }: SkySceneProps) {
     const siderealHours = Astronomy.SiderealTime(date) + STORY_CONFIG.meetingSky.longitude / 15;
     const lstShift = ((siderealHours % 24) / 24) * Math.PI * 2;
 
-    // Seeded star positions shifted by actual Local Sidereal Time at meeting date & longitude
     let seed = 42024;
     const rand = () => {
       seed = (seed * 48271) % 2147483647;
@@ -124,15 +113,14 @@ function RealStarfield({ scrollProgress }: SkySceneProps) {
       col[i * 3 + 2] = c.b;
     }
 
-    // Compute real horizon altitude/azimuth for Orion stars at the meeting moment
     const orionPts = ORION_STARS.map((star) => {
       const hor = Astronomy.Horizon(date, observer, star.ra, star.dec, "normal");
-      const altRad = (Math.max(12, Math.min(78, hor.altitude)) * Math.PI) / 180;
+      const altRad = (Math.max(14, Math.min(76, hor.altitude)) * Math.PI) / 180;
       const azRad = ((hor.azimuth - 110) * Math.PI) / 180;
       const dist = 16;
       return new THREE.Vector3(
         dist * Math.cos(altRad) * Math.sin(azRad),
-        dist * Math.sin(altRad) - 4.2,
+        dist * Math.sin(altRad) - 4.0,
         -Math.abs(dist * Math.cos(altRad) * Math.cos(azRad)) - 7
       );
     });
@@ -154,18 +142,13 @@ function RealStarfield({ scrollProgress }: SkySceneProps) {
       linePos[idx * 6 + 5] = orionPts[b].z;
     });
 
-    return {
-      positions: pos,
-      colors: col,
-      orionPositions: oPos,
-      orionLinePositions: linePos,
-    };
+    return { positions: pos, colors: col, orionPositions: oPos, orionLinePositions: linePos };
   }, []);
 
   useFrame(({ clock }) => {
     if (!groupRef.current) return;
     groupRef.current.rotation.y = clock.getElapsedTime() * 0.008;
-    groupRef.current.rotation.x = scrollProgress * 0.22;
+    groupRef.current.rotation.x = scrollProgress * 0.2;
   });
 
   return (
@@ -175,37 +158,19 @@ function RealStarfield({ scrollProgress }: SkySceneProps) {
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
           <bufferAttribute attach="attributes-color" args={[colors, 3]} />
         </bufferGeometry>
-        <pointsMaterial
-          size={0.18}
-          vertexColors
-          transparent
-          opacity={0.95}
-          depthWrite={false}
-          sizeAttenuation
-        />
+        <pointsMaterial size={0.18} vertexColors transparent opacity={0.95} depthWrite={false} sizeAttenuation />
       </points>
-
-      {/* Real Orion constellation stars */}
       <points>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[orionPositions, 3]} />
         </bufferGeometry>
-        <pointsMaterial
-          size={0.34}
-          color="#fff4db"
-          transparent
-          opacity={0.96}
-          depthWrite={false}
-          sizeAttenuation
-        />
+        <pointsMaterial size={0.34} color="#fff4db" transparent opacity={0.96} depthWrite={false} sizeAttenuation />
       </points>
-
-      {/* Orion constellation connector lines */}
       <lineSegments>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[orionLinePositions, 3]} />
         </bufferGeometry>
-        <lineBasicMaterial color="#cbd9ff" transparent opacity={0.32} />
+        <lineBasicMaterial color="#cbd9ff" transparent opacity={0.34} />
       </lineSegments>
     </group>
   );
@@ -214,22 +179,28 @@ function RealStarfield({ scrollProgress }: SkySceneProps) {
 function VolumetricClouds({ scrollProgress }: SkySceneProps) {
   const groupRef = useRef<THREE.Group>(null);
   const textures = useMemo(
-    () => [createCloudPuffTexture(1), createCloudPuffTexture(2), createCloudPuffTexture(3)],
+    () => [createCloudPuffTexture(1), createCloudPuffTexture(2), createCloudPuffTexture(3), createCloudPuffTexture(4)],
     []
   );
 
+  // Rich 12-layer 3D cloud sky behind Cupid (upper wisps + mid cumulus + lower bank)
   const clouds = useMemo(
     () => [
-      // Mid-lower cloud bank behind Cupid
-      { pos: [-2.6, -1.5, -3.8] as [number, number, number], scale: 5.8, opacity: 0.92, side: -1, tex: 0 },
-      { pos: [2.7, -1.3, -4.1] as [number, number, number], scale: 6.2, opacity: 0.9, side: 1, tex: 1 },
-      { pos: [0.0, -2.0, -2.9] as [number, number, number], scale: 5.6, opacity: 0.85, side: 0, tex: 2 },
-      // Upper drifting wisps
-      { pos: [-2.2, 1.35, -6.2] as [number, number, number], scale: 6.4, opacity: 0.56, side: -1, tex: 1 },
-      { pos: [2.3, 1.05, -6.8] as [number, number, number], scale: 6.8, opacity: 0.52, side: 1, tex: 0 },
-      // Extra wispy puffs for fullness
-      { pos: [-0.8, 0.25, -5.0] as [number, number, number], scale: 4.8, opacity: 0.44, side: -1, tex: 2 },
-      { pos: [1.1, -0.35, -4.8] as [number, number, number], scale: 5.2, opacity: 0.48, side: 1, tex: 0 },
+      // Lower dense clouds right behind Cupid
+      { pos: [-2.8, -1.6, -2.8] as [number, number, number], scale: 6.2, opacity: 0.92, side: -1, tex: 0, speed: 0.16 },
+      { pos: [2.8, -1.45, -3.1] as [number, number, number], scale: 6.5, opacity: 0.9, side: 1, tex: 1, speed: 0.13 },
+      { pos: [0.0, -2.0, -2.4] as [number, number, number], scale: 6.0, opacity: 0.88, side: 0, tex: 2, speed: 0.11 },
+      { pos: [-1.4, -1.1, -3.8] as [number, number, number], scale: 5.4, opacity: 0.78, side: -1, tex: 3, speed: 0.14 },
+      { pos: [1.5, -0.95, -4.1] as [number, number, number], scale: 5.6, opacity: 0.76, side: 1, tex: 0, speed: 0.12 },
+      // Mid drifting cloud clusters
+      { pos: [-3.2, 0.35, -5.0] as [number, number, number], scale: 6.6, opacity: 0.62, side: -1, tex: 1, speed: 0.09 },
+      { pos: [3.1, 0.15, -5.3] as [number, number, number], scale: 6.8, opacity: 0.6, side: 1, tex: 2, speed: 0.1 },
+      { pos: [-0.9, 0.55, -5.8] as [number, number, number], scale: 5.8, opacity: 0.46, side: -1, tex: 3, speed: 0.08 },
+      { pos: [1.3, 0.75, -6.2] as [number, number, number], scale: 6.0, opacity: 0.48, side: 1, tex: 0, speed: 0.07 },
+      // High atmospheric night wisps
+      { pos: [-2.4, 2.0, -7.2] as [number, number, number], scale: 7.4, opacity: 0.42, side: -1, tex: 2, speed: 0.06 },
+      { pos: [2.6, 1.85, -7.6] as [number, number, number], scale: 7.2, opacity: 0.4, side: 1, tex: 3, speed: 0.05 },
+      { pos: [0.1, 2.25, -8.2] as [number, number, number], scale: 7.8, opacity: 0.34, side: 0, tex: 1, speed: 0.04 },
     ],
     []
   );
@@ -239,11 +210,11 @@ function VolumetricClouds({ scrollProgress }: SkySceneProps) {
     const t = clock.getElapsedTime();
     groupRef.current.children.forEach((child, idx) => {
       const cfg = clouds[idx];
-      const partAmount = scrollProgress * (idx < 3 ? 2.4 : 0.9) * cfg.side;
+      const partAmount = scrollProgress * (idx < 5 ? 2.2 : 0.9) * cfg.side;
       child.position.x =
-        cfg.pos[0] + Math.sin(t * 0.14 + idx * 1.1) * 0.45 + pointer.x * 0.3 + partAmount;
+        cfg.pos[0] + Math.sin(t * cfg.speed + idx * 1.1) * 0.55 + pointer.x * 0.3 + partAmount;
       child.position.y =
-        cfg.pos[1] + Math.cos(t * 0.1 + idx) * 0.12 - scrollProgress * (idx < 3 ? 1.05 : 0.45);
+        cfg.pos[1] + Math.cos(t * 0.09 + idx) * 0.14 - scrollProgress * (idx < 5 ? 0.95 : 0.42);
     });
   });
 
@@ -251,13 +222,8 @@ function VolumetricClouds({ scrollProgress }: SkySceneProps) {
     <group ref={groupRef}>
       {clouds.map((c, i) => (
         <mesh key={i} position={c.pos}>
-          <planeGeometry args={[c.scale, c.scale * 0.62]} />
-          <meshBasicMaterial
-            map={textures[c.tex]}
-            transparent
-            opacity={c.opacity}
-            depthWrite={false}
-          />
+          <planeGeometry args={[c.scale, c.scale * 0.58]} />
+          <meshBasicMaterial map={textures[c.tex]} transparent opacity={c.opacity} depthWrite={false} />
         </mesh>
       ))}
     </group>
@@ -266,12 +232,12 @@ function VolumetricClouds({ scrollProgress }: SkySceneProps) {
 
 function CameraRig({ scrollProgress }: SkySceneProps) {
   useFrame(({ camera, pointer }) => {
-    const targetY = -scrollProgress * 1.6 + pointer.y * 0.22;
-    const targetX = pointer.x * 0.3;
+    const targetY = -scrollProgress * 1.55 + pointer.y * 0.2;
+    const targetX = pointer.x * 0.28;
     camera.position.x += (targetX - camera.position.x) * 0.05;
     camera.position.y += (targetY - camera.position.y) * 0.05;
-    camera.position.z = 5 - scrollProgress * 1.1;
-    camera.lookAt(0, targetY * 0.5, -4);
+    camera.position.z = 5 - scrollProgress * 1.05;
+    camera.lookAt(0, targetY * 0.48, -4);
   });
   return null;
 }
@@ -312,17 +278,15 @@ export function NightSky3D({ scrollProgress }: SkySceneProps) {
 
   return (
     <div className="absolute inset-0 pointer-events-none">
-      {/* Photorealistic moonlit Kerala Milky Way backdrop */}
       <img
         src="./demo/sky.jpg"
         alt="Moonlit night sky"
-        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-85"
+        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-82"
         style={{
-          transform: `scale(${1 + scrollProgress * 0.1}) translateY(${-scrollProgress * 28}px)`,
+          transform: `scale(${1 + scrollProgress * 0.1}) translateY(${-scrollProgress * 26}px)`,
         }}
       />
 
-      {/* Live WebGL 3D sidereal stars, Orion constellation lines & multi-puff drifting clouds */}
       {webglReady ? (
         <CanvasErrorBoundary fallback={<FallbackStarfield />}>
           <Canvas
@@ -337,7 +301,7 @@ export function NightSky3D({ scrollProgress }: SkySceneProps) {
             }}
             className="absolute inset-0"
           >
-            <ambientLight intensity={0.75} />
+            <ambientLight intensity={0.8} />
             <RealStarfield scrollProgress={scrollProgress} />
             <VolumetricClouds scrollProgress={scrollProgress} />
             <CameraRig scrollProgress={scrollProgress} />
@@ -347,7 +311,6 @@ export function NightSky3D({ scrollProgress }: SkySceneProps) {
         <FallbackStarfield />
       )}
 
-      {/* Smooth seamless vertical fade into Chapter I background (zero hard edge) */}
       <div
         className="absolute inset-0"
         style={{
